@@ -1,0 +1,16 @@
+{
+  "name": "Hilal Döner",
+  "short_name": "Hilal Döner",
+  "description": "Hilal Döner Uşak — online sipariş",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "lang": "tr",
+  "background_color": "#ffffff",
+  "theme_color": "#e53935",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
