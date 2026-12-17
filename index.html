@@ -34,7 +34,8 @@ let cart=JSON.parse(localStorage.getItem('hd_cart')||'{}');
 let category='Tümü';
 const money=n=>new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2}).format(n);
 const save=()=>localStorage.setItem('hd_products',JSON.stringify(products));
-function renderCats(){let cs=['Tümü',...new Set(products.map(p=>p.c))];document.getElementById('cats').innerHTML=cs.map(c=>'<button class="'+(category===c?'active':'')+'" onclick="category='+JSON.stringify(c)+';renderCats();renderProducts()">'+c+'</button>').join('')}
+function setCategory(i){const cs=['Tümü',...new Set(products.map(p=>p.c))];category=cs[Number(i)]||'Tümü';renderCats();renderProducts()}
+function renderCats(){let cs=['Tümü',...new Set(products.map(p=>p.c))];document.getElementById('cats').innerHTML=cs.map((c,i)=>'<button type="button" class="'+(category===c?'active':'')+'" onclick="setCategory('+i+')">'+esc(c)+'</button>').join('')}
 function renderProducts(){let q=document.getElementById('search').value.toLocaleLowerCase('tr');let list=products.filter(p=>(category==='Tümü'||p.c===category)&&(p.n+' '+p.d).toLocaleLowerCase('tr').includes(q));document.getElementById('products').innerHTML=list.map(p=>'<article class="product"><div class="foodpic">'+(p.img?'<img src="'+p.img+'" style="width:100%;height:100%;object-fit:cover">':p.e||'🌯')+'</div><div class="pbody"><h4>'+esc(p.n)+'</h4><p>'+esc(p.d||'Hilal Döner lezzeti.')+'</p><div class="priceRow"><span class="price">'+money(Number(p.p))+'</span><button class="add" onclick="add('+p.id+')">+ Ekle</button></div></div></article>').join('')||'<p>Bu aramada ürün bulunamadı.</p>'}
 function add(id){cart[id]=(cart[id]||0)+1;persistCart();toast('Sepete eklendi')}
 function persistCart(){localStorage.setItem('hd_cart',JSON.stringify(cart));let n=Object.values(cart).reduce((a,b)=>a+b,0),t=products.reduce((s,p)=>s+(cart[p.id]||0)*Number(p.p),0);document.getElementById('cartCount').textContent=n+' ürün';document.getElementById('cartTotal').textContent=money(t)}
@@ -55,5 +56,7 @@ function exportOrders(){let a=localStorage.getItem('hd_orders')||'[]',blob=new B
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function toast(s){let t=document.createElement('div');t.textContent=s;t.style='position:fixed;top:85px;left:50%;transform:translateX(-50%);background:#251b1b;color:white;padding:12px 18px;border-radius:12px;z-index:50;max-width:90%;text-align:center';document.body.append(t);setTimeout(()=>t.remove(),2400)}
 renderCats();renderProducts();persistCart();setLogo();
+// Inline HTML controls must resolve these handlers on every mobile browser.
+Object.assign(window,{setCategory,renderCats,renderProducts,add,persistCart,openCart,changeQty,placeOrder,closeModal,adminLogin,renderAdmin,addProduct,editProduct,delProduct,resetProducts,editLogo,setLogo,deleteOrder,exportOrders});
 if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
 </script></body></html>
