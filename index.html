@@ -701,10 +701,10 @@ function placeOrder(){
 }
 function renderSuccessSheet(){
   var o=orders[0];
-  var phone=(settings.phone||"05050526464").replace(/\\D/g,"");
+  var phone=(settings.phone||"05050526464").replace(/\D/g,"");
   if(phone.indexOf("0")===0) phone="9"+phone;
-  var lines=o.items.map(function(i){return "• "+i.name+" x"+i.qty+" — "+money(i.price*i.qty);}).join("\\n");
-  var msg="UŞAK HİLAL DÖNER SİPARİŞİ\\nSipariş No: "+o.id+"\\n\\n"+lines+"\\n\\nAra toplam: "+money(o.subtotal)+"\\nToplam: "+money(o.total)+"\\nÖdeme: "+o.payment+"\\nTeslimat: "+o.deliveryType+"\\nAd Soyad: "+o.name+"\\nTelefon: "+o.phone+"\\nAdres: "+(o.addr||"Gel-al")+"\\nNot: "+(o.note||"-");
+  var lines=o.items.map(function(i){return "• "+i.name+" x"+i.qty+" — "+money(i.price*i.qty);}).join("\n");
+  var msg="UŞAK HİLAL DÖNER SİPARİŞİ\nSipariş No: "+o.id+"\n\n"+lines+"\n\nAra toplam: "+money(o.subtotal)+"\nToplam: "+money(o.total)+"\nÖdeme: "+o.payment+"\nTeslimat: "+o.deliveryType+"\nAd Soyad: "+o.name+"\nTelefon: "+o.phone+"\nAdres: "+(o.addr||"Gel-al")+"\nNot: "+(o.note||"-");
   var wa="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
   $("#sheetTitle").textContent="Sipariş hazır";
   $("#sheetBody").innerHTML='<div class="success"><div class="ok">📲</div><h3>Sipariş bilgilerin hazır</h3><p class="muted">Siparişin henüz işletmeye iletilmedi. WhatsApp\'ta mesajı açıp <b>Gönder</b> düğmesine basmalısın.</p><div class="ordNo">'+esc(o.id)+'</div><p><b>'+money(o.total)+'</b> · '+esc(o.payment)+'</p><a class="btnFull" style="display:block;text-decoration:none;margin-top:14px" href="'+wa+'" target="_blank" rel="noopener">WhatsApp ile siparişi gönder</a></div>';
