@@ -1,17 +1,27 @@
 # Uşak Hilal Döner
 
-Mobil uyumlu, beyaz tasarımlı online sipariş vitrini ve yönetim arayüzü.
+Mobil uyumlu online menü ve sipariş arayüzü.
 
 ## Yayınlama
-Cloudflare Pages kök dizinden yayınlar; build komutu gerekmez.
+Bu proje statik HTML/CSS/JavaScript uygulamasıdır. Build komutu gerekmez; Cloudflare Pages gibi statik site barındırma hizmetlerinde kök dizinden yayınlanabilir.
 
-## Kullanım
-- Müşteri menüden ürün seçer, sepet ve teslimat bilgilerini doldurur; sipariş mesajı WhatsApp'a hazırlanır.
-- Müşteri hesabı, sipariş geçmişi ve tercihler bu sürümde aynı tarayıcıda saklanır.
-- Yönetici girişi sayfanın altındadır. İlk yönetici parolası: 056464.
-- Yönetici menü ürünlerini, fiyatları, Instagram bağlantısını ve logoyu düzenleyebilir; sipariş kayıtlarını ve bildirim listesini görebilir.
-- QR kod yönetici panelindeki Ayarlar bölümünde oluşturulur.
-- Telefon/WhatsApp: 0505 052 64 64.
+## Sipariş akışı
+- Müşteri ürünleri sepete ekler ve teslimat bilgilerini doldurur.
+- Sipariş özeti, ayarlarda kayıtlı işletme WhatsApp numarasına hazırlanır.
+- Müşteri WhatsApp ekranında **Gönder** düğmesine basmadan sipariş işletmeye ulaşmış sayılmaz.
+- Sipariş bilgileri bu sürümde yalnızca müşterinin kendi tarayıcısında tutulur; WhatsApp mesajı işletmeye iletmenin yoludur.
 
-## Önemli altyapı notu
-Bu yayın sürümü PWA arayüzü ve yerel tarayıcı kayıtlarıyla çalışır. Gerçek çok cihazlı müşteri hesabı, SMS doğrulama, siparişlerin Sait'in farklı telefonuna anlık düşmesi ve uzak push bildirimleri için ayrıca güvenli sunucu/veritabanı ve bildirim servisi bağlanmalıdır. Bu sürüm bu sunucu özelliklerini henüz sağlamaz; WhatsApp sipariş gönderimi çalışır.
+## Yönetici paneli ve veri saklama — ÖNEMLİ
+- Yönetici PIN'i ilk kullanımda belirlenir ve yalnızca o tarayıcının localStorage alanında saklanır.
+- Bu PIN gerçek sunucu kimlik doğrulaması değildir. Teknik bilgisi olan biri tarayıcıdaki kodu değiştirebilir veya yerel kayıtları okuyabilir.
+- Ürün, fiyat, kampanya, ayarlar ve sipariş kayıtları cihazlar arasında eşitlenmez.
+- Bu sürümü güvenli, çok kullanıcılı bir yönetim sistemi veya merkezi sipariş veritabanı olarak değerlendirmeyin.
+- Gerçek müşteri hesabı, güvenli yönetici girişi, tüm cihazlarda ortak sipariş listesi ve uzaktan bildirim için sunucu tarafı veritabanı ve kimlik doğrulama gerekir. Firebase kullanılmıyorsa ücretsiz katmanlı başka bir servis (ör. Supabase veya Cloudflare Workers + D1) ayrıca kurulmalıdır.
+
+## Güvenlik
+- Bu depoda yönetici parolası/PIN'i yayımlanmaz. PIN'i README'ye veya kaynak koda yazmayın.
+- Üretim kullanımına geçmeden önce sunucu tarafı yetkilendirme ve veritabanı erişim kuralları kurulmalıdır.
+- Müşteri adresi ve telefon bilgilerini herkese açık dosyalara, GitHub'a veya ekran görüntülerine koymayın.
+
+## İletişim
+Uygulama içindeki Ayarlar bölümünde işletme telefon/WhatsApp numarasını kontrol edip doğru numarayı kaydedin.
