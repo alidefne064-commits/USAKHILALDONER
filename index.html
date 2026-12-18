@@ -998,4 +998,73 @@ function handleAct(act,el){
     case "pNew": pForm={id:null,name:"",desc:"",price:"",cat:cats[0].id,emoji:"🌯",image:null}; renderAdmin(); break;
     case "pEdit": var p=findProduct(+id); if(p) pForm={id:p.id,name:p.name,desc:p.desc,price:p.price,cat:p.cat,emoji:p.emoji,image:p.image||null}; renderAdmin(); break;
     case "pCancel": pForm=null; renderAdmin(); break;
-    case "pSave": saveProductForm(); break;
+    case "pSave": saveProductForm(); break;    case "pDel": deleteProduct(+id); break;
+    case "pNoPhoto": collectProductForm(); pForm.image=null; renderAdmin(); break;
+    case "catAdd": addCategory(); break;
+    case "catEdit": catEdit=id; renderAdmin(); break;
+    case "catSave": saveCategory(id); break;
+    case "catDel": deleteCategory(id); break;
+    case "cpSave": saveCampaign(); break;
+    case "cDel": deleteCampaign(id); break;
+    case "cToggle": toggleCampaign(id); break;
+    case "toggleShow": cForm=cForm||{image:null,show:true}; cForm.show=!cForm.show; $("#cpShow").classList.toggle("on",cForm.show); break;
+    case "toggleSunday": settings.sundayClosed=!settings.sundayClosed; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast(settings.sundayClosed?"Pazar günleri kapalı":"Pazar günleri açık"); break;
+    case "togglePause": settings.orderPaused=!settings.orderPaused; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast(settings.orderPaused?"Siparişler kapatıldı":"Siparişler açıldı"); break;
+    case "notifPerm": requestPerm(); break;
+    case "notifSend": sendNotification(); break;
+    case "sSave": saveSettings(); break;
+    case "logoReset": settings.logo=null; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast("Varsayılan logo geri yüklendi"); break;
+  }
+}
+document.addEventListener("click",function(e){
+  var el=e.target.closest("[data-act]");
+  if(el){
+    if(el.tagName==="BUTTON"&&el.disabled) return;
+    e.stopPropagation();
+    handleAct(el.getAttribute("data-act"),el);
+  }
+});
+document.addEventListener("change",function(e){
+  var t=e.target, kind=t.getAttribute&&t.getAttribute("data-chg");
+  if(!kind) return;
+  if(kind==="status"){
+    var o=orders.filter(function(x){ return x.id===t.getAttribute("data-oid"); })[0];
+    if(o){ o.status=t.value; customerNotes.unshift({id:Date.now(),orderId:o.id,title:"Sipariş durumu güncellendi",text:o.id+" numaralı siparişiniz: "+t.value,at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes); save("hilal_orders",orders); renderAdmin(); toast("Durum güncellendi"); }
+  } else if(kind==="pPhoto"){
+    collectProductForm();
+    readImage(t.files[0],640,"image/jpeg",function(d){ pForm.image=d; renderAdmin(); });
+  } else if(kind==="cImage"){
+    cForm=cForm||{image:null,show:true};
+    readImage(t.files[0],800,"image/jpeg",function(d){ cForm.image=d; toast("Slider görseli eklendi"); });
+  } else if(kind==="sLogo"){
+    readImage(t.files[0],256,"image/png",function(d){ settings.logo=d; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast("Logo güncellendi ✅"); });
+  }
+});
+document.addEventListener("input",function(e){
+  if(e.target.id==="orderSearchInput"){
+    orderSearch=e.target.value; var pos=e.target.selectionStart;
+    renderAdmin();
+    var el=$("#orderSearchInput"); if(el){ el.focus(); el.setSelectionRange(pos,pos); }
+  }
+});
+$("#search").addEventListener("input",function(e){ query=e.target.value; renderMenu(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target&&e.target.id==="pinInput") doLogin(); });
+$("#bannerX").onclick=function(){ $("#banner").classList.remove("show"); };
+window.addEventListener("popstate",function(){ if(sheetOpen) closeSheet(false); });
+window.addEventListener("beforeunload",function(e){ if(cartCount()>0){ e.preventDefault(); e.returnValue="Sepetinde ürün var."; return e.returnValue; } });
+
+/* Logoya 5 kez dokunup yönetici girişi */
+var taps=0,tapTimer;
+$("#brand").addEventListener("click",function(){
+  taps++; clearTimeout(tapTimer); tapTimer=setTimeout(function(){ taps=0; },900);
+  if(taps>=5){ taps=0; openAdmin(); }
+});
+
+/* ============ BAŞLAT ============ */
+if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){ navigator.serviceWorker.register("./sw.js").catch(function(){}); }
+applySettings();
+refreshAll();
+setInterval(renderStatus,30000);
+</script>
+</body>
+</html>
