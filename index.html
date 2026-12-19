@@ -1112,10 +1112,15 @@ async function cloudInsertOrder(order){
 }
 async function loadCloudOrders(){
   if(!window.hilalSupabase || !adminAuthed) return;
+  var localOrders=orders.slice();
   var res=await window.hilalSupabase.from("store_data").select("id,data").like("id","order-%");
   if(res.error){ toast("Siparişler alınamadı: "+res.error.message); return; }
-  orders=(res.data||[]).map(function(x){return x.data;}).filter(Boolean).sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
+  var remoteOrders=(res.data||[]).map(function(x){return x.data;}).filter(Boolean);
+  var known={}; remoteOrders.forEach(function(o){known[o.id]=true;});
+  localOrders.forEach(function(o){if(o && !known[o.id]) remoteOrders.push(o);});
+  orders=remoteOrders.sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
   saveLocalOnly("hilal_orders",orders);
+  if(localOrders.length) await pushOrdersData();
 }
 async function pullMainData(){
   if(!window.hilalSupabase) return;
