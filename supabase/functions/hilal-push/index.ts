@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     let payload: Record<string, unknown>;
     if (kind === "customer_order_status") {
       const orderId = String(body.orderId || "").trim();
-      const phone = String(body.phone || "").replace(/\\D/g, "").slice(-10);
+      const phone = String(body.phone || "").replace(/\D/g, "").slice(-10);
       const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
       if (!orderId || !phone || phone.length !== 10) return reply({ error: "Sipariş doğrulama bilgisi eksik." }, 400);
       if (!serviceKey) return reply({ error: "Sipariş doğrulama sunucu anahtarı ayarlanmamış." }, 500);
@@ -40,7 +40,7 @@ Deno.serve(async (req) => {
         .from("store_data").select("data").eq("id", "order-" + orderId).maybeSingle();
       if (readError) return reply({ error: "Sipariş kaydı okunamadı." }, 500);
       if (!row?.data) return reply({ error: "Sipariş bulunamadı." }, 404);
-      const savedPhone = String(row.data.phone || "").replace(/\\D/g, "").slice(-10);
+      const savedPhone = String(row.data.phone || "").replace(/\D/g, "").slice(-10);
       if (savedPhone !== phone) return reply({ error: "Sipariş bilgileri eşleşmedi." }, 403);
       return reply({ success: true, order: {
         id: String(row.data.id || orderId),
