@@ -710,6 +710,8 @@ function placeOrder(){
     items:cartItems().map(function(i){ return {name:i.name,qty:i.qty,price:i.price}; }),
     subtotal:cartSubtotal(),discount:couponDiscount,coupon:coupon||null,total:cartTotal(),status:"Hazırlanıyor"};
   orders.unshift(order); save("hilal_orders",orders); cloudInsertOrder(order);
+  hilalPushId().then(function(pid){ if(pid){ order.pushSubscriptionId=pid; save("hilal_orders",orders); cloudInsertOrder(order); } });
+  hilalSendPush({kind:"new_order",order:order});
   customerNotes.unshift({id:Date.now(),orderId:order.id,title:"Sipariş alındı",text:order.id+" numaralı siparişiniz alındı.",at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes);
   cart={}; coupon=""; couponDiscount=0; save("hilal_cart",cart);
   refreshCommerce();
@@ -755,6 +757,7 @@ async function doLogin(){
   var role=res.data.user && res.data.user.app_metadata && res.data.user.app_metadata.role;
   if(role!=="admin"){ await window.hilalSupabase.auth.signOut(); $("#pinErr").textContent="Bu hesap yönetici yetkisine sahip değil."; return; }
   adminAuthed=true;
+  hilalPushRole("admin");
   $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden");
   await pullMainData(); await pushMainData(); await loadCloudOrders(); renderAdmin(); toast("Yönetici girişi başarılı");
 }
@@ -928,7 +931,7 @@ function sendNotification(){
   if(t.length<2) return toast("Başlık yaz");
   if(x.length<2) return toast("Mesaj yaz");
   sentNotes.unshift({title:t,text:x,at:new Date().toISOString()}); save("hilal_notifications",sentNotes);
-  notifyUser(t,x); renderAdmin(); toast("Bildirim gönderildi 🔔");
+  notifyUser(t,x); hilalSendPush({kind:"admin_broadcast",title:t,message:x}); renderAdmin(); toast("Bildirim gönderildi 🔔");
 }
 function requestPerm(){
   if(!("Notification" in window)) return toast("Tarayıcı desteklemiyor");
@@ -1070,7 +1073,7 @@ document.addEventListener("change",function(e){
   if(!kind) return;
   if(kind==="status"){
     var o=orders.filter(function(x){ return x.id===t.getAttribute("data-oid"); })[0];
-    if(o){ o.status=t.value; customerNotes.unshift({id:Date.now(),orderId:o.id,title:"Sipariş durumu güncellendi",text:o.id+" numaralı siparişiniz: "+t.value,at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes); save("hilal_orders",orders); renderAdmin(); toast("Durum güncellendi"); }
+    if(o){ var previousStatus=o.status; o.status=t.value; customerNotes.unshift({id:Date.now(),orderId:o.id,title:"Sipariş durumu güncellendi",text:o.id+" numaralı siparişiniz: "+t.value,at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes); save("hilal_orders",orders); if(o.pushSubscriptionId) hilalSendPush({kind:"order_status",orderId:o.id,status:o.status,subscriptionId:o.pushSubscriptionId}); renderAdmin(); toast("Durum güncellendi"); }
   } else if(kind==="pPhoto"){
     collectProductForm();
     readImage(t.files[0],640,"image/jpeg",function(d){ pForm.image=d; renderAdmin(); });
@@ -1101,6 +1104,41 @@ $("#brand").addEventListener("click",function(){
   if(taps>=5){ taps=0; openAdmin(); }
 });
 
+
+
+// OneSignal rol ve sunucu bildirim yardımcıları
+async function hilalPushRole(role){
+  if(!window.OneSignalDeferred) return;
+  window.OneSignalDeferred.push(async function(OS){
+    try { await OS.User.addTag("hilal_role", role); } catch(e) { console.warn("Push etiketi:",e); }
+  });
+}
+function hilalPushId(){
+  return new Promise(function(resolve){
+    if(!window.OneSignalDeferred) return resolve("");
+    window.OneSignalDeferred.push(async function(OS){
+      try {
+        if(OS.Notifications.permission !== "granted") return resolve("");
+        await OS.User.PushSubscription.optIn();
+        resolve(OS.User.PushSubscription.id || "");
+      } catch(e) { resolve(""); }
+    });
+  });
+}
+async function hilalSendPush(data){
+  try {
+    var session=window.hilalSupabase?await window.hilalSupabase.auth.getSession():null;
+    var token=session&&session.data&&session.data.session?session.data.session.access_token:SUPABASE_KEY;
+    var response=await fetch(SUPABASE_URL+"/functions/v1/hilal-push",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+token},
+      body:JSON.stringify(data)
+    });
+    var result=await response.json().catch(function(){return {};});
+    if(!response.ok) console.warn("Push gönderilemedi:",result);
+    return response.ok;
+  } catch(e) { console.warn("Push bağlantısı:",e); return false; }
+}
 
 /* ============ SUPABASE ORTAK VERİ ============ */
 var SUPABASE_URL="https://dsrawofvswmmpggrawee.supabase.co";
@@ -1156,6 +1194,7 @@ async function pullMainData(){
   else if(adminAuthed) await pushMainData();
 }
 async function initCloud(){
+  hilalPushRole("customer");
   if(!window.hilalSupabase){ console.warn("Supabase istemcisi yüklenemedi"); return; }
   var session=await window.hilalSupabase.auth.getSession();
   adminAuthed=!!(session.data.session && session.data.session.user && session.data.session.user.app_metadata && session.data.session.user.app_metadata.role==="admin");
