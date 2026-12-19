@@ -217,8 +217,14 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
     });
     window.hilalOneSignal = OneSignal;
     OneSignal.Notifications.addEventListener("foregroundWillDisplay", function(event) {
-      try { var n=event.getNotification(); showPushBanner(n.title || "Hilal Döner", n.body || "Yeni bildiriminiz var."); } catch(e) {}
+      try {
+        var n=event.getNotification();
+        showPushBanner(n.title || "Hilal Döner", n.body || "Yeni bildiriminiz var.");
+        event.preventDefault();
+        n.display();
+      } catch(e) { console.warn("Ön plan bildirimi:",e); }
     });
+    OneSignal.Notifications.addEventListener("permissionChange", updateCustomerPushButton);
     updateCustomerPushButton();
   });
 </script>
