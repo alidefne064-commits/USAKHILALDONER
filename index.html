@@ -1218,7 +1218,7 @@ function hilalPushId(){
     function done(id){if(finished)return;finished=true;resolve(id||"");}
     window.OneSignalDeferred.push(async function(OS){
       try {
-        if(OS.Notifications.permission !== "granted") return done("");
+        if(!OS.Notifications.permission) return done("");
         await OS.User.PushSubscription.optIn();
         // İzin hemen açılır; OneSignal abonelik kimliği birkaç saniye sonra oluşabilir.
         var started=Date.now();
