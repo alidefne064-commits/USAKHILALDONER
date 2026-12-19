@@ -1,0 +1,78 @@
+// Supabase Edge Function: hilal-push
+// Required Supabase secrets: ONESIGNAL_APP_ID, ONESIGNAL_REST_API_KEY
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const cors = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+  "Access-Control-Allow-Methods": "POST, OPTIONS",
+};
+const reply = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
+
+Deno.serve(async (req) => {
+  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method !== "POST") return reply({ error: "Method not allowed" }, 405);
+
+  const appId = Deno.env.get("ONESIGNAL_APP_ID");
+  const apiKey = Deno.env.get("ONESIGNAL_REST_API_KEY");
+  const url = Deno.env.get("SUPABASE_URL");
+  const anon = Deno.env.get("SUPABASE_ANON_KEY");
+  if (!appId || !apiKey || !url || !anon) return reply({ error: "Sunucu bildirim ayarları eksik." }, 500);
+
+  const authHeader = req.headers.get("Authorization") || "";
+  const supabase = createClient(url, anon, { global: { headers: { Authorization: authHeader } } });
+  const { data: { user } } = await supabase.auth.getUser();
+  let body: any;
+  try { body = await req.json(); } catch { return reply({ error: "Geçersiz JSON" }, 400); }
+
+  const kind = body?.kind;
+  let payload: Record<string, unknown>;
+  if (kind === "new_order") {
+    const o = body.order;
+    if (!o || !o.id || !o.name) return reply({ error: "Sipariş bilgisi eksik." }, 400);
+    payload = {
+      app_id: appId,
+      headings: { tr: "Yeni sipariş 🔔" },
+      contents: { tr: `${o.id} numaralı yeni sipariş geldi.` },
+      included_segments: ["Subscribed Users"],
+      filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "admin" }],
+      data: { kind: "new_order", order_id: String(o.id) },
+    };
+  } else if (kind === "order_status") {
+    if (!user || user.app_metadata?.role !== "admin") return reply({ error: "Yönetici yetkisi gerekli." }, 403);
+    const orderId = String(body.orderId || "");
+    const status = String(body.status || "");
+    const subscriptionId = String(body.subscriptionId || "");
+    if (!orderId || !status || !subscriptionId) return reply({ error: "Sipariş veya müşteri bildirim kaydı eksik." }, 400);
+    payload = {
+      app_id: appId,
+      include_subscription_ids: [subscriptionId],
+      headings: { tr: "Sipariş durumunuz güncellendi" },
+      contents: { tr: `${orderId} numaralı siparişiniz: ${status}` },
+      data: { kind: "order_status", order_id: orderId, status },
+    };
+  } else if (kind === "admin_broadcast") {
+    if (!user || user.app_metadata?.role !== "admin") return reply({ error: "Yönetici yetkisi gerekli." }, 403);
+    const title = String(body.title || "").slice(0, 80);
+    const message = String(body.message || "").slice(0, 180);
+    if (!title || !message) return reply({ error: "Başlık ve mesaj gerekli." }, 400);
+    payload = {
+      app_id: appId,
+      headings: { tr: title },
+      contents: { tr: message },
+      filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "customer" }],
+    };
+  } else {
+    return reply({ error: "Bilinmeyen bildirim türü." }, 400);
+  }
+
+  const sent = await fetch("https://api.onesignal.com/notifications", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Authorization: `Key ${apiKey}` },
+    body: JSON.stringify(payload),
+  });
+  const result = await sent.json().catch(() => ({}));
+  if (!sent.ok) return reply({ error: "OneSignal gönderim hatası", details: result }, 502);
+  return reply({ success: true, result });
+});
