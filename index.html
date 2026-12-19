@@ -34,6 +34,7 @@ img{max-width:100%;display:block}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:0 0 auto}
 .dot.off{background:var(--red)}
 .statusLine .sub{color:var(--muted);margin-left:auto;white-space:nowrap}
+.pushPrompt{max-width:1180px;margin:0 auto;padding:0 14px 10px}.pushPrompt button{width:100%;border-radius:12px;background:#fff4dc;border:1px solid #f2d69a;color:#70470b;padding:11px 14px;font-weight:800;font-size:13px;text-align:center}.pushPrompt button:disabled{opacity:.7}
 .search{max-width:1180px;margin:0 auto;padding:0 14px 10px}
 .search input{width:100%;padding:11px 14px 11px 38px;border-radius:12px;border:1px solid var(--line);background:#faf8f6;font-size:14px}
 .search{position:relative}
@@ -206,6 +207,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
 <script>
   window.OneSignalDeferred = window.OneSignalDeferred || [];
+  window.hilalOneSignal = null;
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
       appId: "fdcabf1b-8243-46ae-9ab4-e9ec87929d3f",
@@ -213,6 +215,11 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
       serviceWorkerPath: "/push/onesignal/OneSignalSDKWorker.js",
       serviceWorkerParam: { scope: "/push/onesignal/" }
     });
+    window.hilalOneSignal = OneSignal;
+    OneSignal.Notifications.addEventListener("foregroundWillDisplay", function(event) {
+      try { var n=event.getNotification(); showPushBanner(n.title || "Hilal Döner", n.body || "Yeni bildiriminiz var."); } catch(e) {}
+    });
+    updateCustomerPushButton();
   });
 </script>
 
@@ -233,6 +240,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
     <button class="iconBtn" data-act="cart" aria-label="Sepet">🛒<span class="badge hidden" id="badge">0</span></button>
   </div>
   <div class="statusLine"><span class="dot" id="dot"></span><span id="statusText"></span><span class="sub" id="hoursText"></span></div>
+  <div class="pushPrompt" id="pushPrompt"><button type="button" data-act="customerNotifPerm" id="customerNotifBtn">🔔 Sipariş bildirimlerini aç</button></div>
   <div class="search"><input id="search" type="search" placeholder="Döner, iskender, içecek ara" autocomplete="off"></div>
   <div class="catBar" id="catBar"></div>
 </header>
@@ -301,7 +309,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 /* ============ SABİTLER ============ */
 var ADMIN_PIN = load("hilal_admin_pin", null);
 var DEFAULT_LOGO = "/icon.svg";
-var APP_VERSION = "1.0.2";
+var APP_VERSION = "1.0.3";
 var DEFAULT_SETTINGS = {appName:"Uşak Hilal Döner", phone:"05050526464", instagram:"", iosUrl:"", androidUrl:"", webUrl:"", logo:null, openHour:9, closeHour:19, sundayClosed:false, orderPaused:false, deliveryText:"30–40 dk", version:"1.0.2"};
 var DEFAULT_CATS = [{id:"döner",label:"Döner"},{id:"porsiyon",label:"Porsiyon"},{id:"içecek",label:"İçecek"},{id:"tatlı",label:"Tatlı"}];
 var SEED = [
@@ -744,11 +752,34 @@ function renderSuccessSheet(){
 }
 
 /* ============ BİLDİRİM ============ */
-function notifyUser(title,text){
+function showPushBanner(title,text){
   $("#bannerTitle").textContent=title; $("#bannerText").textContent=text;
   $("#banner").classList.add("show");
-  clearTimeout(notifyUser._t); notifyUser._t=setTimeout(function(){ $("#banner").classList.remove("show"); },5500);
-  try{ if("Notification" in window && Notification.permission==="granted") new Notification(title,{body:text,icon:logoSrc()}); }catch(e){}
+  clearTimeout(showPushBanner._t); showPushBanner._t=setTimeout(function(){ $("#banner").classList.remove("show"); },6500);
+}
+function notifyUser(title,text){
+  showPushBanner(title,text);
+  try{ if("Notification" in window && Notification.permission==="granted") new Notification(title,{body:text,icon:logoSrc(),silent:false,vibrate:[200,100,200]}); }catch(e){}
+}
+function updateCustomerPushButton(){
+  var b=$("#customerNotifBtn"); if(!b) return;
+  if(!("Notification" in window)){b.textContent="Bildirim bu tarayıcıda desteklenmiyor";b.disabled=true;return;}
+  if(Notification.permission==="granted"){
+    b.textContent="✓ Bildirim izni açık"; b.style.background="#dcfce7"; b.style.borderColor="#86efac"; b.style.color="#166534"; b.disabled=false;
+  }else if(Notification.permission==="denied"){
+    b.textContent="Bildirimler kapalı — telefon ayarlarından izin verin"; b.style.background="#ffe4e1"; b.style.borderColor="#fecaca"; b.style.color="#991b1b"; b.disabled=false;
+  }else{b.textContent="🔔 Sipariş bildirimlerini aç";b.disabled=false;}
+}
+async function requestCustomerPush(){
+  if(!("Notification" in window)) return toast("Bu tarayıcı bildirimleri desteklemiyor");
+  if(Notification.permission==="denied"){updateCustomerPushButton();return toast("Telefon ayarlarından site bildirim iznini açmalısın");}
+  if(!window.hilalOneSignal) return toast("Bildirim sistemi hazırlanıyor; birkaç saniye sonra tekrar dene");
+  try{
+    await window.hilalOneSignal.Notifications.requestPermission();
+    if(Notification.permission==="granted"){await window.hilalOneSignal.User.PushSubscription.optIn();await hilalPushRole("customer");toast("Bildirimler açıldı ✓");}
+    else toast("Bildirim izni verilmedi");
+  }catch(e){console.error("Müşteri bildirim izni:",e);toast("İzin alınamadı; siteyi yenileyip tekrar dene");}
+  updateCustomerPushButton();
 }
 
 /* ============ YÖNETİCİ ============ */
@@ -1069,6 +1100,7 @@ function handleAct(act,el){
     case "toggleSunday": settings.sundayClosed=!settings.sundayClosed; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast(settings.sundayClosed?"Pazar günleri kapalı":"Pazar günleri açık"); break;
     case "togglePause": settings.orderPaused=!settings.orderPaused; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast(settings.orderPaused?"Siparişler kapatıldı":"Siparişler açıldı"); break;
     case "notifPerm": requestPerm(); break;
+    case "customerNotifPerm": requestCustomerPush(); break;
     case "notifSend": sendNotification(); break;
     case "sSave": saveSettings(); break;
     case "logoReset": settings.logo=null; save("hilal_settings",settings); refreshAll(); renderAdmin(); toast("Varsayılan logo geri yüklendi"); break;
@@ -1236,6 +1268,7 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
 }
 applySettings();
 refreshAll();
+updateCustomerPushButton();
 initCloud();
 setInterval(renderStatus,30000);
 </script>
