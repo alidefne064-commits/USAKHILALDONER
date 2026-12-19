@@ -627,7 +627,7 @@ function renderAccountSheet(){
     '<p class="muted">Telefon numarası bu cihazdaki müşteri profiline kaydedilir. SMS doğrulaması bu demo sürümünde etkin değildir.</p>';
   $("#sheetFoot").innerHTML="";
 }
-function customerPhoneKey(v){return String(v||"").replace(/\\D/g,"").slice(-10);}
+function customerPhoneKey(v){return String(v||"").replace(/\D/g,"").slice(-10);}
 async function refreshCustomerOrders(showMessage){
   if(!customerProfile.phone){ if(showMessage) toast("Önce müşteri hesabına telefon numaranı kaydet"); return; }
   if(!window.hilalSupabase){ if(showMessage) toast("Sunucu bağlantısı yok"); return; }
