@@ -21,4 +21,4 @@ jobs:
         with:
           version: latest
       - name: Deploy hilal-push
-        run: supabase functions deploy hilal-push --project-ref "$PROJECT_ID" --no-verify-jwt
+        run: supabase functions deploy hilal-push --project-ref "$PROJECT_ID" --no-verify-jwt --yes
