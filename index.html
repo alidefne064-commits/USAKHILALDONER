@@ -206,6 +206,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
       appId: "fdcabf1b-8243-46ae-9ab4-e9ec87929d3f",
+      safari_web_id: "web.onesignal.auto.64337d6b-67cd-4296-b41c-d41bc6b4a874",
       serviceWorkerPath: "/push/onesignal/OneSignalSDKWorker.js",
       serviceWorkerParam: { scope: "/push/onesignal/" }
     });
@@ -931,7 +932,18 @@ function sendNotification(){
 }
 function requestPerm(){
   if(!("Notification" in window)) return toast("Tarayıcı desteklemiyor");
-  Notification.requestPermission().then(function(p){ renderAdmin(); toast(p==="granted"?"İzin verildi ✅":"İzin verilmedi"); });
+  if(!window.OneSignalDeferred) return toast("Bildirim sistemi yüklenemedi; sayfayı yenile");
+  window.OneSignalDeferred.push(async function(OneSignal){
+    try{
+      await OneSignal.Notifications.requestPermission();
+      if(Notification.permission==="granted") await OneSignal.User.PushSubscription.optIn();
+      renderAdmin();
+      toast(Notification.permission==="granted"?"Bildirim izni verildi ✅":"İzin verilmedi");
+    }catch(error){
+      console.error("OneSignal izin hatası:",error);
+      toast("Bildirim izni alınamadı; tekrar dene");
+    }
+  });
 }
 
 /* --- Ayarlar --- */
