@@ -273,7 +273,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
       <div class="qrCard" style="justify-content:center"><b>Bize ulaş</b><a class="storeBtn hidden" id="waBtn" target="_blank" rel="noopener">WhatsApp</a><span class="muted" id="phoneText" style="font-size:12px"></span></div>
     </div>
     <div class="fCopy">© 2026 <span data-brand>Hilal Döner</span> · Taze, sıcak, lezzetli</div>
-    <div class="appVersion" id="appVersion">Uygulama sürümü: 1.0.2</div>
+    <div class="appVersion" id="appVersion">Uygulama sürümü: 1.0.3</div>
     <div style="margin-top:14px"><button class="storeBtn" style="width:auto;display:inline-block;padding:9px 18px" data-act="adminOpen">🔒 Yönetici girişi</button></div>
   </div>
 </footer>
@@ -1120,12 +1120,30 @@ document.addEventListener("click",function(e){
     handleAct(el.getAttribute("data-act"),el);
   }
 });
-document.addEventListener("change",function(e){
+document.addEventListener("change",async function(e){
   var t=e.target, kind=t.getAttribute&&t.getAttribute("data-chg");
   if(!kind) return;
   if(kind==="status"){
     var o=orders.filter(function(x){ return x.id===t.getAttribute("data-oid"); })[0];
-    if(o){ var previousStatus=o.status; o.status=t.value; customerNotes.unshift({id:Date.now(),orderId:o.id,title:"Sipariş durumu güncellendi",text:o.id+" numaralı siparişiniz: "+t.value,at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes); save("hilal_orders",orders); if(o.pushSubscriptionId) hilalSendPush({kind:"order_status",orderId:o.id,status:o.status,subscriptionId:o.pushSubscriptionId}); renderAdmin(); toast("Durum güncellendi"); }
+    if(o){
+      var previousStatus=o.status, nextStatus=t.value;
+      o.status=nextStatus; t.disabled=true;
+      try{
+        if(!window.hilalSupabase) throw new Error("Sunucu bağlantısı yok");
+        var saved=await window.hilalSupabase.from("store_data").upsert({id:"order-"+o.id,data:o},{onConflict:"id"});
+        if(saved.error) throw new Error(saved.error.message);
+        save("hilal_orders",orders);
+        customerNotes.unshift({id:Date.now(),orderId:o.id,title:"Sipariş durumu güncellendi",text:o.id+" numaralı siparişiniz: "+nextStatus,at:new Date().toISOString(),read:false});
+        save("hilal_customer_notes",customerNotes);
+        var pushOk=o.pushSubscriptionId?await hilalSendPush({kind:"order_status",orderId:o.id,status:nextStatus,subscriptionId:o.pushSubscriptionId}):false;
+        renderAdmin();
+        toast(pushOk?"Durum kaydedildi, müşteriye bildirim gönderildi ✓":(o.pushSubscriptionId?"Durum kaydedildi; bildirim gönderilemedi":"Durum kaydedildi; müşterinin sipariş verirken bildirim izni açık değildi"));
+      }catch(err){
+        o.status=previousStatus; t.value=previousStatus; t.disabled=false;
+        console.error("Sipariş durumu kaydedilemedi:",err);
+        toast("Durum kaydedilemedi: "+err.message);
+      }
+    }
   } else if(kind==="pPhoto"){
     collectProductForm();
     readImage(t.files[0],640,"image/jpeg",function(d){ pForm.image=d; renderAdmin(); });
