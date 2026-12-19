@@ -34,6 +34,7 @@ Deno.serve(async (req) => {
       if (!o || !o.id || !o.name) return reply({ error: "Sipariş bilgisi eksik." }, 400);
       payload = {
         app_id: appId,
+        target_channel: "push",
         headings: { tr: "Yeni sipariş 🔔" },
         contents: { tr: `${o.id} numaralı yeni sipariş geldi.` },
         filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "admin" }],
@@ -47,6 +48,7 @@ Deno.serve(async (req) => {
       if (!orderId || !status || !subscriptionId) return reply({ error: "Sipariş veya müşteri bildirim kaydı eksik." }, 400);
       payload = {
         app_id: appId,
+        target_channel: "push",
         include_subscription_ids: [subscriptionId],
         headings: { tr: "Sipariş durumunuz güncellendi" },
         contents: { tr: `${orderId} numaralı siparişiniz: ${status}` },
@@ -59,6 +61,7 @@ Deno.serve(async (req) => {
       if (!title || !message) return reply({ error: "Başlık ve mesaj gerekli." }, 400);
       payload = {
         app_id: appId,
+        target_channel: "push",
         headings: { tr: title },
         contents: { tr: message },
         filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "customer" }],
@@ -77,6 +80,7 @@ Deno.serve(async (req) => {
       console.error("OneSignal HTTP error:", sent.status, JSON.stringify(result));
       return reply({ error: "OneSignal gönderim hatası", details: result }, 502);
     }
+    console.log("OneSignal push accepted:", JSON.stringify({id: result.id, recipients: result.recipients, kind}));
     return reply({ success: true, result });
 
   } catch (error) {
