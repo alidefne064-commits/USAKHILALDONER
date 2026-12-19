@@ -694,7 +694,7 @@ function renderCheckoutSheet(){
     '<div class="field"><label>Not (opsiyonel)</label><textarea id="cNote" placeholder="Acı olsun, soğan olmasın..."></textarea></div>';
   $("#sheetFoot").innerHTML='<div class="tRow big" style="margin:0 0 8px;border:0;padding:0"><span>Toplam</span><span>'+money(cartTotal())+'</span></div><button class="btnFull" data-act="placeOrder">Siparişi Ver</button>';
 }
-function placeOrder(){
+async function placeOrder(){
   if(!isOpen()) return toast("Şu an siparişler kapalı");
   var name=$("#cName").value.trim(), phone=$("#cPhone").value.trim(), addr=$("#cAddr").value.trim(), note=$("#cNote").value.trim();
   if(name.length<2) return toast("Lütfen adını yaz");
@@ -709,8 +709,24 @@ function placeOrder(){
   var order={id:"HD"+Date.now().toString().slice(-6),createdAt:new Date().toISOString(),name:name,phone:phone,addr:addr,deliveryType:deliveryType,note:note,payment:payment,
     items:cartItems().map(function(i){ return {name:i.name,qty:i.qty,price:i.price}; }),
     subtotal:cartSubtotal(),discount:couponDiscount,coupon:coupon||null,total:cartTotal(),status:"Hazırlanıyor"};
-  orders.unshift(order); save("hilal_orders",orders); cloudInsertOrder(order);
-  hilalPushId().then(function(pid){ if(pid){ order.pushSubscriptionId=pid; save("hilal_orders",orders); cloudInsertOrder(order); } });
+  if(window.hilalSubmitting) return;
+  window.hilalSubmitting=true;
+  var submitBtn=$('#sheetFoot button[data-act="placeOrder"]');
+  if(submitBtn){ submitBtn.disabled=true; submitBtn.textContent="Sipariş gönderiliyor..."; }
+  try {
+    var pid=await Promise.race([hilalPushId(),new Promise(function(resolve){setTimeout(function(){resolve("");},1500);})]);
+    if(pid) order.pushSubscriptionId=pid;
+    if(!window.hilalSupabase) throw new Error("Sunucu bağlantısı yok");
+    var saved=await window.hilalSupabase.from("store_data").insert({id:"order-"+order.id,data:order});
+    if(saved.error) throw new Error(saved.error.message);
+  } catch(err) {
+    window.hilalSubmitting=false;
+    if(submitBtn){submitBtn.disabled=false;submitBtn.textContent="Siparişi Ver";}
+    toast("Sipariş iletilemedi. İnternet bağlantını kontrol edip tekrar dene.");
+    return;
+  }
+  orders.unshift(order); save("hilal_orders",orders);
+  window.hilalSubmitting=false;
   hilalSendPush({kind:"new_order",order:order});
   customerNotes.unshift({id:Date.now(),orderId:order.id,title:"Sipariş alındı",text:order.id+" numaralı siparişiniz alındı.",at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes);
   cart={}; coupon=""; couponDiscount=0; save("hilal_cart",cart);
@@ -719,13 +735,8 @@ function placeOrder(){
 }
 function renderSuccessSheet(){
   var o=orders[0];
-  var phone=(settings.phone||"05050526464").replace(/\D/g,"");
-  if(phone.indexOf("0")===0) phone="9"+phone;
-  var lines=o.items.map(function(i){return "• "+i.name+" x"+i.qty+" — "+money(i.price*i.qty);}).join("\n");
-  var msg="UŞAK HİLAL DÖNER SİPARİŞİ\nSipariş No: "+o.id+"\n\n"+lines+"\n\nAra toplam: "+money(o.subtotal)+"\nToplam: "+money(o.total)+"\nÖdeme: "+o.payment+"\nTeslimat: "+o.deliveryType+"\nAd Soyad: "+o.name+"\nTelefon: "+o.phone+"\nAdres: "+(o.addr||"Gel-al")+"\nNot: "+(o.note||"-");
-  var wa="https://wa.me/"+phone+"?text="+encodeURIComponent(msg);
-  $("#sheetTitle").textContent="Sipariş hazır";
-  $("#sheetBody").innerHTML='<div class="success"><div class="ok">📲</div><h3>Sipariş bilgilerin hazır</h3><p class="muted">Siparişin henüz işletmeye iletilmedi. WhatsApp\'ta mesajı açıp <b>Gönder</b> düğmesine basmalısın.</p><div class="ordNo">'+esc(o.id)+'</div><p><b>'+money(o.total)+'</b> · '+esc(o.payment)+'</p><a class="btnFull" style="display:block;text-decoration:none;margin-top:14px" href="'+wa+'" target="_blank" rel="noopener">WhatsApp ile siparişi gönder</a></div>';
+  $("#sheetTitle").textContent="Sipariş alındı";
+  $("#sheetBody").innerHTML='<div class="success"><div class="ok">✓</div><h3>Siparişiniz işletmeye iletildi</h3><p class="muted">Siparişiniz yönetici paneline kaydedildi. Durumunu siparişlerim bölümünden takip edebilirsiniz.</p><div class="ordNo">'+esc(o.id)+'</div><p><b>'+money(o.total)+'</b> · '+esc(o.payment)+'</p></div>';
   $("#sheetFoot").innerHTML='<button class="btnFull" data-act="sheetClose">Menüye Dön</button>';
 }
 
