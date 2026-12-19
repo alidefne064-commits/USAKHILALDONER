@@ -35,7 +35,6 @@ Deno.serve(async (req) => {
       app_id: appId,
       headings: { tr: "Yeni sipariş 🔔" },
       contents: { tr: `${o.id} numaralı yeni sipariş geldi.` },
-      included_segments: ["Subscribed Users"],
       filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "admin" }],
       data: { kind: "new_order", order_id: String(o.id) },
     };
