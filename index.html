@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#b71920">\n<link rel="manifest" href="manifest.json">
 <title>Uşak Hilal Döner | Online Sipariş</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--red:#b71920;--red2:#d8232a;--gold:#ffbf3c;--ink:#1f1716;--muted:#7a6f6a;--cream:#f6f3ef;--line:#ece6e0;--green:#16a34a;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -305,7 +306,7 @@ var COUPONS = {HILAL10:0.10, HILAL20:0.20, YEMEK25:0.25};
 
 /* ============ DEPOLAMA ============ */
 function load(k,d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
-function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); return true; }catch(e){ toast("Kayıt alanı dolu. Daha küçük görsel deneyin."); return false; } }
+function save(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); if(cloudReady && adminAuthed && ["hilal_settings","hilal_cats","hilal_products","hilal_campaigns"].indexOf(k)>=0) scheduleMainPush(); if(cloudReady && adminAuthed && k==="hilal_orders") scheduleOrdersPush(); return true; }catch(e){ toast("Kayıt alanı dolu. Daha küçük görsel deneyin."); return false; } }
 
 var settings  = Object.assign({}, DEFAULT_SETTINGS, load("hilal_settings",{}));
 if(!settings.hoursV2){ settings.openHour=DEFAULT_SETTINGS.openHour; settings.closeHour=DEFAULT_SETTINGS.closeHour; settings.hoursV2=true; save("hilal_settings",settings); }
@@ -693,7 +694,7 @@ function placeOrder(){
   var order={id:"HD"+Date.now().toString().slice(-6),createdAt:new Date().toISOString(),name:name,phone:phone,addr:addr,deliveryType:deliveryType,note:note,payment:payment,
     items:cartItems().map(function(i){ return {name:i.name,qty:i.qty,price:i.price}; }),
     subtotal:cartSubtotal(),discount:couponDiscount,coupon:coupon||null,total:cartTotal(),status:"Hazırlanıyor"};
-  orders.unshift(order); save("hilal_orders",orders);
+  orders.unshift(order); save("hilal_orders",orders); cloudInsertOrder(order);
   customerNotes.unshift({id:Date.now(),orderId:order.id,title:"Sipariş alındı",text:order.id+" numaralı siparişiniz alındı.",at:new Date().toISOString(),read:false}); save("hilal_customer_notes",customerNotes);
   cart={}; coupon=""; couponDiscount=0; save("hilal_cart",cart);
   refreshCommerce();
@@ -722,24 +723,25 @@ function notifyUser(title,text){
 /* ============ YÖNETİCİ ============ */
 function openAdmin(){
   $("#adminPanel").classList.add("show");
-  if(!ADMIN_PIN){
-    $("#adminLogin").innerHTML='<div class="pinBox"><h3>Yönetici hesabını oluştur</h3><p class="muted">İlk açılışta kendi yönetici PIN kodunu belirle. Bu demo cihazında saklanır.</p><input id="firstPin" type="password" inputmode="numeric" maxlength="8" placeholder="Yeni PIN"><input id="firstPin2" type="password" inputmode="numeric" maxlength="8" placeholder="PIN tekrar" style="margin-top:8px"><button data-act="setAdminPin">PIN oluştur</button><div class="pinErr" id="pinErr"></div></div>';
-    $("#adminLogin").classList.remove("hidden"); $("#adminMain").classList.add("hidden");
-  } else {
-    $("#adminLogin").innerHTML='<div class="pinBox"><h3 style="margin:0 0 12px">🔒 Sait · Yönetici Girişi</h3><input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="Yönetici PIN"><button data-act="login">Giriş Yap</button><div class="pinErr" id="pinErr"></div></div>';
-    $("#adminLogin").classList.toggle("hidden",adminAuthed);
-    $("#adminMain").classList.toggle("hidden",!adminAuthed);
-  }
+  $("#adminLogin").innerHTML='<div class="pinBox"><h3 style="margin:0 0 12px">🔒 Yönetici Girişi</h3><input id="adminEmail" type="email" autocomplete="username" placeholder="Yönetici e-posta"><input id="adminPassword" type="password" autocomplete="current-password" placeholder="Şifre" style="margin-top:8px"><button data-act="login" style="margin-top:10px">Giriş Yap</button><div class="pinErr" id="pinErr"></div></div>';
+  $("#adminLogin").classList.toggle("hidden",adminAuthed);
+  $("#adminMain").classList.toggle("hidden",!adminAuthed);
   if(adminAuthed) renderAdmin();
   $("#adminPanel").scrollIntoView({behavior:"smooth"});
 }
 function closeAdmin(){ $("#adminPanel").classList.remove("show"); }
-function doLogin(){
-  if(($("#pinInput").value||"").trim()===ADMIN_PIN){
-    adminAuthed=true; $("#pinInput").value=""; $("#pinErr").textContent="";
-    $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden");
-    renderAdmin(); toast("Giriş başarılı");
-  } else { $("#pinErr").textContent="Hatalı PIN"; $("#pinInput").value=""; }
+async function doLogin(){
+  var email=$("#adminEmail")?$("#adminEmail").value.trim():"";
+  var password=$("#adminPassword")?$("#adminPassword").value:"";
+  if(!email || !password) return toast("E-posta ve şifreyi gir");
+  if(!window.hilalSupabase) return toast("Sunucu bağlantısı henüz hazır değil");
+  var res=await window.hilalSupabase.auth.signInWithPassword({email:email,password:password});
+  if(res.error){ $("#pinErr").textContent="Giriş başarısız: "+res.error.message; return; }
+  var role=res.data.user && res.data.user.app_metadata && res.data.user.app_metadata.role;
+  if(role!=="admin"){ await window.hilalSupabase.auth.signOut(); $("#pinErr").textContent="Bu hesap yönetici yetkisine sahip değil."; return; }
+  adminAuthed=true;
+  $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden");
+  await loadCloudOrders(); renderAdmin(); toast("Yönetici girişi başarılı");
 }
 function renderAdmin(){
   if(!adminAuthed) return;
@@ -1061,7 +1063,7 @@ document.addEventListener("input",function(e){
   }
 });
 $("#search").addEventListener("input",function(e){ query=e.target.value; renderMenu(); });
-document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target&&e.target.id==="pinInput") doLogin(); });
+document.addEventListener("keydown",function(e){ if(e.key==="Enter"&&e.target&&(e.target.id==="adminPassword"||e.target.id==="adminEmail")) doLogin(); });
 $("#bannerX").onclick=function(){ $("#banner").classList.remove("show"); };
 window.addEventListener("popstate",function(){ if(sheetOpen) closeSheet(false); });
 window.addEventListener("beforeunload",function(e){ if(cartCount()>0){ e.preventDefault(); e.returnValue="Sepetinde ürün var."; return e.returnValue; } });
@@ -1072,6 +1074,66 @@ $("#brand").addEventListener("click",function(){
   taps++; clearTimeout(tapTimer); tapTimer=setTimeout(function(){ taps=0; },900);
   if(taps>=5){ taps=0; openAdmin(); }
 });
+
+
+/* ============ SUPABASE ORTAK VERİ ============ */
+var SUPABASE_URL="https://dsrawofvswmmpggrawee.supabase.co";
+var SUPABASE_KEY="sb_publishable_m5ZbCjPOI3GhYXFRMlW5_w_cc_KUv5g";
+var cloudReady=false, mainPushTimer=null, ordersPushTimer=null;
+window.hilalSupabase=window.supabase&&window.supabase.createClient?window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY):null;
+function mainCloudData(){ return {settings:settings,cats:cats,products:products,slidesData:slidesData,updatedAt:new Date().toISOString()}; }
+function saveLocalOnly(k,v){ try{localStorage.setItem(k,JSON.stringify(v));}catch(e){} }
+function applyCloudMain(d){
+  if(!d) return;
+  if(d.settings) settings=Object.assign({},DEFAULT_SETTINGS,d.settings);
+  if(Array.isArray(d.cats)) cats=d.cats;
+  if(Array.isArray(d.products)) products=d.products;
+  if(Array.isArray(d.slidesData)) slidesData=d.slidesData;
+  saveLocalOnly("hilal_settings",settings); saveLocalOnly("hilal_cats",cats); saveLocalOnly("hilal_products",products); saveLocalOnly("hilal_campaigns",slidesData);
+  refreshAll();
+}
+function scheduleMainPush(){ clearTimeout(mainPushTimer); mainPushTimer=setTimeout(pushMainData,500); }
+async function pushMainData(){
+  if(!cloudReady || !adminAuthed) return;
+  var res=await window.hilalSupabase.from("store_data").upsert({id:"main",data:mainCloudData()},{onConflict:"id"});
+  if(res.error) toast("Ortak menü kaydedilemedi: "+res.error.message);
+}
+function scheduleOrdersPush(){ clearTimeout(ordersPushTimer); ordersPushTimer=setTimeout(pushOrdersData,500); }
+async function pushOrdersData(){
+  if(!cloudReady || !adminAuthed || !orders.length) return;
+  var rows=orders.map(function(o){return {id:"order-"+o.id,data:o};});
+  var res=await window.hilalSupabase.from("store_data").upsert(rows,{onConflict:"id"});
+  if(res.error) toast("Siparişler eşitlenemedi: "+res.error.message);
+}
+async function cloudInsertOrder(order){
+  if(!window.hilalSupabase) return;
+  var res=await window.hilalSupabase.from("store_data").insert({id:"order-"+order.id,data:order});
+  if(res.error) console.warn("Sipariş sunucuya iletilemedi:",res.error.message);
+}
+async function loadCloudOrders(){
+  if(!window.hilalSupabase || !adminAuthed) return;
+  var res=await window.hilalSupabase.from("store_data").select("id,data").like("id","order-%");
+  if(res.error){ toast("Siparişler alınamadı: "+res.error.message); return; }
+  orders=(res.data||[]).map(function(x){return x.data;}).filter(Boolean).sort(function(a,b){return new Date(b.createdAt)-new Date(a.createdAt);});
+  saveLocalOnly("hilal_orders",orders);
+}
+async function pullMainData(){
+  if(!window.hilalSupabase) return;
+  var res=await window.hilalSupabase.from("store_data").select("data").eq("id","main").maybeSingle();
+  if(res.error){ console.warn("Ortak menü alınamadı:",res.error.message); return; }
+  if(res.data && res.data.data) applyCloudMain(res.data.data);
+  else if(adminAuthed) await pushMainData();
+}
+async function initCloud(){
+  if(!window.hilalSupabase){ console.warn("Supabase istemcisi yüklenemedi"); return; }
+  var session=await window.hilalSupabase.auth.getSession();
+  adminAuthed=!!(session.data.session && session.data.session.user && session.data.session.user.app_metadata && session.data.session.user.app_metadata.role==="admin");
+  cloudReady=true;
+  await pullMainData();
+  if(adminAuthed){ $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden"); await loadCloudOrders(); }
+  refreshAll();
+  setInterval(async function(){ await pullMainData(); if(adminAuthed) await loadCloudOrders(); },12000);
+}
 
 /* ============ BAŞLAT ============ */
 if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
@@ -1089,6 +1151,7 @@ if("serviceWorker" in navigator && location.protocol.indexOf("http")===0){
 }
 applySettings();
 refreshAll();
+initCloud();
 setInterval(renderStatus,30000);
 </script>
 </body>
