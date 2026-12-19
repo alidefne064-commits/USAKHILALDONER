@@ -1198,6 +1198,7 @@ async function initCloud(){
   if(!window.hilalSupabase){ console.warn("Supabase istemcisi yüklenemedi"); return; }
   var session=await window.hilalSupabase.auth.getSession();
   adminAuthed=!!(session.data.session && session.data.session.user && session.data.session.user.app_metadata && session.data.session.user.app_metadata.role==="admin");
+  if(adminAuthed) hilalPushRole("admin");
   cloudReady=true;
   await pullMainData();
   if(adminAuthed){ $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden"); await loadCloudOrders(); }
