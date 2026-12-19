@@ -1,3 +1,4 @@
+# Retry deployment after updating the scoped Supabase token
 name: Deploy Hilal Push Function
 
 on:
