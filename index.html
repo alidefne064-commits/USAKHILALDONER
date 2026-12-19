@@ -198,6 +198,18 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 .banner small{font-size:12px;opacity:.85}
 .bnX{position:absolute;top:8px;right:10px;color:#fff;font-size:16px;opacity:.7}
 </style>
+
+<!-- OneSignal Web Push -->
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>
+  window.OneSignalDeferred = window.OneSignalDeferred || [];
+  OneSignalDeferred.push(async function(OneSignal) {
+    await OneSignal.init({
+      appId: "fdcabf1b-8243-46ae-9ab4-e9ec87929d3f"
+    });
+  });
+</script>
+
 </head>
 <body>
 
