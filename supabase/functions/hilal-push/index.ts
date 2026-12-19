@@ -73,7 +73,10 @@ Deno.serve(async (req) => {
       body: JSON.stringify(payload),
     });
     const result = await sent.json().catch(() => ({}));
-    if (!sent.ok) return reply({ error: "OneSignal gönderim hatası", details: result }, 502);
+    if (!sent.ok) {
+      console.error("OneSignal HTTP error:", sent.status, JSON.stringify(result));
+      return reply({ error: "OneSignal gönderim hatası", details: result }, 502);
+    }
     return reply({ success: true, result });
 
   } catch (error) {
