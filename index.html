@@ -273,7 +273,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
       <div class="qrCard" style="justify-content:center"><b>Bize ulaş</b><a class="storeBtn hidden" id="waBtn" target="_blank" rel="noopener">WhatsApp</a><span class="muted" id="phoneText" style="font-size:12px"></span></div>
     </div>
     <div class="fCopy">© 2026 <span data-brand>Hilal Döner</span> · Taze, sıcak, lezzetli</div>
-    <div class="appVersion" id="appVersion">Uygulama sürümü: 1.0.5</div>
+    <div class="appVersion" id="appVersion">Uygulama sürümü: 1.0.6</div>
     <div style="margin-top:14px"><button class="storeBtn" style="width:auto;display:inline-block;padding:9px 18px" data-act="adminOpen">🔒 Yönetici girişi</button></div>
   </div>
 </footer>
@@ -315,7 +315,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 /* ============ SABİTLER ============ */
 var ADMIN_PIN = load("hilal_admin_pin", null);
 var DEFAULT_LOGO = "/icon.svg";
-var APP_VERSION = "1.0.5";
+var APP_VERSION = "1.0.6";
 var DEFAULT_SETTINGS = {appName:"Uşak Hilal Döner", phone:"05050526464", instagram:"", iosUrl:"", androidUrl:"", webUrl:"", logo:null, openHour:9, closeHour:19, sundayClosed:false, orderPaused:false, deliveryText:"30–40 dk", version:"1.0.2"};
 var DEFAULT_CATS = [{id:"döner",label:"Döner"},{id:"porsiyon",label:"Porsiyon"},{id:"içecek",label:"İçecek"},{id:"tatlı",label:"Tatlı"}];
 var SEED = [
@@ -753,7 +753,7 @@ async function placeOrder(){
   var submitBtn=$('#sheetFoot button[data-act="placeOrder"]');
   if(submitBtn){ submitBtn.disabled=true; submitBtn.textContent="Sipariş gönderiliyor..."; }
   try {
-    var pid=await Promise.race([hilalPushId(),new Promise(function(resolve){setTimeout(function(){resolve("");},1500);})]);
+    var pid=await hilalPushId();
     if(pid) order.pushSubscriptionId=pid;
     if(!window.hilalSupabase) throw new Error("Sunucu bağlantısı yok");
     var saved=await window.hilalSupabase.from("store_data").insert({id:"order-"+order.id,data:order});
@@ -804,7 +804,12 @@ async function requestCustomerPush(){
   if(!window.hilalOneSignal) return toast("Bildirim sistemi hazırlanıyor; birkaç saniye sonra tekrar dene");
   try{
     await window.hilalOneSignal.Notifications.requestPermission();
-    if(Notification.permission==="granted"){await window.hilalOneSignal.User.PushSubscription.optIn();await hilalPushRole(adminAuthed?"admin":"customer");toast("Bildirimler açıldı ✓");}
+    if(Notification.permission==="granted"){
+      await window.hilalOneSignal.User.PushSubscription.optIn();
+      await hilalPushRole(adminAuthed?"admin":"customer");
+      var pushId=await hilalPushId();
+      toast(pushId?"Bildirimler açıldı, cihaz bağlantısı hazır ✓":"Telefon izni açık ancak bildirim aboneliği henüz oluşmadı. Siteyi açık tutup tekrar deneyin.");
+    }
     else toast("Bildirim izni verilmedi");
   }catch(e){console.error("Müşteri bildirim izni:",e);toast("İzin alınamadı; siteyi yenileyip tekrar dene");}
   updateCustomerPushButton();
@@ -1209,12 +1214,21 @@ async function hilalPushRole(role){
 function hilalPushId(){
   return new Promise(function(resolve){
     if(!window.OneSignalDeferred) return resolve("");
+    var finished=false;
+    function done(id){if(finished)return;finished=true;resolve(id||"");}
     window.OneSignalDeferred.push(async function(OS){
       try {
-        if(OS.Notifications.permission !== "granted") return resolve("");
+        if(OS.Notifications.permission !== "granted") return done("");
         await OS.User.PushSubscription.optIn();
-        resolve(OS.User.PushSubscription.id || "");
-      } catch(e) { resolve(""); }
+        // İzin hemen açılır; OneSignal abonelik kimliği birkaç saniye sonra oluşabilir.
+        var started=Date.now();
+        while(Date.now()-started<12000){
+          var id=OS.User.PushSubscription.id;
+          if(id) return done(id);
+          await new Promise(function(r){setTimeout(r,400);});
+        }
+        done("");
+      } catch(e) { console.warn("OneSignal abonelik kimliği alınamadı:",e); done(""); }
     });
   });
 }
