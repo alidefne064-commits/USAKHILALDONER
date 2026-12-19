@@ -741,7 +741,7 @@ async function doLogin(){
   if(role!=="admin"){ await window.hilalSupabase.auth.signOut(); $("#pinErr").textContent="Bu hesap yönetici yetkisine sahip değil."; return; }
   adminAuthed=true;
   $("#adminLogin").classList.add("hidden"); $("#adminMain").classList.remove("hidden");
-  await loadCloudOrders(); renderAdmin(); toast("Yönetici girişi başarılı");
+  await pullMainData(); await pushMainData(); await loadCloudOrders(); renderAdmin(); toast("Yönetici girişi başarılı");
 }
 function renderAdmin(){
   if(!adminAuthed) return;
