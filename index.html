@@ -782,7 +782,7 @@ async function requestCustomerPush(){
   if(!window.hilalOneSignal) return toast("Bildirim sistemi hazırlanıyor; birkaç saniye sonra tekrar dene");
   try{
     await window.hilalOneSignal.Notifications.requestPermission();
-    if(Notification.permission==="granted"){await window.hilalOneSignal.User.PushSubscription.optIn();await hilalPushRole("customer");toast("Bildirimler açıldı ✓");}
+    if(Notification.permission==="granted"){await window.hilalOneSignal.User.PushSubscription.optIn();await hilalPushRole(adminAuthed?"admin":"customer");toast("Bildirimler açıldı ✓");}
     else toast("Bildirim izni verilmedi");
   }catch(e){console.error("Müşteri bildirim izni:",e);toast("İzin alınamadı; siteyi yenileyip tekrar dene");}
   updateCustomerPushButton();
