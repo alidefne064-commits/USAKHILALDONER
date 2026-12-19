@@ -206,8 +206,8 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
   OneSignalDeferred.push(async function(OneSignal) {
     await OneSignal.init({
       appId: "fdcabf1b-8243-46ae-9ab4-e9ec87929d3f",
-      serviceWorkerPath: "push/onesignal/OneSignalSDKWorker.js",
-      serviceWorkerParam: { scope: "/push/onesignal/" }
+      serviceWorkerPath: "OneSignalSDKWorker.js",
+      serviceWorkerParam: { scope: "/" }
     });
   });
 </script>
