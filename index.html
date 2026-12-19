@@ -1176,7 +1176,7 @@ document.addEventListener("change",async function(e){
         save("hilal_customer_notes",customerNotes);
         var pushOk=o.pushSubscriptionId?await hilalSendPush({kind:"order_status",orderId:o.id,status:nextStatus,subscriptionId:o.pushSubscriptionId}):false;
         renderAdmin();
-        toast(pushOk?"Durum kaydedildi, müşteriye bildirim gönderildi ✓":(o.pushSubscriptionId?"Durum kaydedildi; bildirim gönderilemedi":"Durum kaydedildi; müşterinin sipariş verirken bildirim izni açık değildi"));
+        toast(pushOk?"Durum kaydedildi, müşteriye bildirim gönderildi ✓":(o.pushSubscriptionId?"Durum kaydedildi; "+(window.hilalPushLastError||"bildirim gönderilemedi"):"Durum kaydedildi; müşterinin sipariş verirken bildirim izni açık değildi"));
       }catch(err){
         o.status=previousStatus; t.value=previousStatus; t.disabled=false;
         console.error("Sipariş durumu kaydedilemedi:",err);
@@ -1246,7 +1246,9 @@ function hilalPushId(){
     });
   });
 }
+window.hilalPushLastError="";
 async function hilalSendPush(data){
+  window.hilalPushLastError="";
   try {
     var session=window.hilalSupabase?await window.hilalSupabase.auth.getSession():null;
     var token=session&&session.data&&session.data.session?session.data.session.access_token:SUPABASE_KEY;
@@ -1256,9 +1258,18 @@ async function hilalSendPush(data){
       body:JSON.stringify(data)
     });
     var result=await response.json().catch(function(){return {};});
-    if(!response.ok) console.warn("Push gönderilemedi:",result);
-    return response.ok;
-  } catch(e) { console.warn("Push bağlantısı:",e); return false; }
+    if(!response.ok){
+      window.hilalPushLastError="HTTP "+response.status+": "+String(result.error||result.message||JSON.stringify(result)).slice(0,180);
+      console.warn("Push gönderilemedi:",response.status,result);
+    } else if(result.recipients===0){
+      window.hilalPushLastError="OneSignal aktif alıcı bulamadı (0 cihaz).";
+    }
+    return response.ok && result.recipients!==0;
+  } catch(e) {
+    window.hilalPushLastError="Bağlantı hatası: "+String(e&&e.message||e).slice(0,150);
+    console.warn("Push bağlantısı:",e);
+    return false;
+  }
 }
 
 /* ============ SUPABASE ORTAK VERİ ============ */
