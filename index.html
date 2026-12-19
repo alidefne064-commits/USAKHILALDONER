@@ -636,12 +636,18 @@ async function refreshCustomerOrders(showMessage){
   var changed=false, failures=[], missing=0;
   for(var i=0;i<mine.length;i++){
     try{
-      var res=await window.hilalSupabase.from("store_data").select("id,data").eq("id","order-"+mine[i].id).maybeSingle();
-      if(res.error) throw res.error;
-      if(res.data&&res.data.data){
-        var remote=res.data.data, idx=orders.findIndex(function(x){return x.id===mine[i].id;});
-        if(idx>=0){orders[idx]=Object.assign({},orders[idx],remote,{id:remote.id||mine[i].id});changed=true;}
-      } else { missing++; }
+      var response=await fetch(SUPABASE_URL+"/functions/v1/hilal-push",{
+        method:"POST",
+        headers:{"Content-Type":"application/json","apikey":SUPABASE_KEY,"Authorization":"Bearer "+SUPABASE_KEY},
+        body:JSON.stringify({kind:"customer_order_status",orderId:mine[i].id,phone:customerProfile.phone})
+      });
+      var result=await response.json().catch(function(){return {};});
+      if(!response.ok||!result.success) throw new Error(result.error||("Sunucu yanıtı: "+response.status));
+      var idx=orders.findIndex(function(x){return x.id===mine[i].id;});
+      if(idx>=0){
+        orders[idx]=Object.assign({},orders[idx],{status:result.order.status||orders[idx].status,createdAt:result.order.createdAt||orders[idx].createdAt,total:result.order.total==null?orders[idx].total:result.order.total});
+        changed=true;
+      }
     }catch(err){ failures.push(err.message||String(err)); }
   }
   if(changed) saveLocalOnly("hilal_orders",orders);
@@ -806,7 +812,7 @@ async function requestCustomerPush(){
     await window.hilalOneSignal.Notifications.requestPermission();
     if(Notification.permission==="granted"){
       await window.hilalOneSignal.User.PushSubscription.optIn();
-      await hilalPushRole(adminAuthed?"admin":"customer");
+      await hilalPushRole("customer");
       var pushId=await hilalPushId();
       toast(pushId?"Bildirimler açıldı, cihaz bağlantısı hazır ✓":"Telefon izni açık ancak bildirim aboneliği henüz oluşmadı. Siteyi açık tutup tekrar deneyin.");
     }
@@ -1004,12 +1010,17 @@ function renderAdminNotify(){
   html+=sentNotes.map(function(n){ return '<div class="card"><b>'+esc(n.title)+'</b><div class="line">'+esc(n.text)+'</div><div class="line">'+fmtTime(n.at)+'</div></div>'; }).join("");
   $("#adminContent").innerHTML=html;
 }
-function sendNotification(){
+async function sendNotification(){
   var t=$("#ntTitle").value.trim(), x=$("#ntText").value.trim();
   if(t.length<2) return toast("Başlık yaz");
   if(x.length<2) return toast("Mesaj yaz");
+  var btn=$('[data-act="notifSend"]');
+  if(btn){btn.disabled=true;btn.textContent="Gönderiliyor...";}
+  var ok=await hilalSendPush({kind:"admin_broadcast",title:t,message:x});
+  if(btn){btn.disabled=false;btn.textContent="Gönder";}
+  if(!ok){toast("Bildirim gönderilemedi. Yönetici oturumu veya OneSignal ayarlarını kontrol edin.");return;}
   sentNotes.unshift({title:t,text:x,at:new Date().toISOString()}); save("hilal_notifications",sentNotes);
-  notifyUser(t,x); hilalSendPush({kind:"admin_broadcast",title:t,message:x}); renderAdmin(); toast("Bildirim gönderildi 🔔");
+  renderAdmin(); toast("Kampanya bildirimi OneSignal'a gönderildi ✓");
 }
 function requestPerm(){
   if(!("Notification" in window)) return toast("Tarayıcı desteklemiyor");
@@ -1206,9 +1217,12 @@ $("#brand").addEventListener("click",function(){
 
 // OneSignal rol ve sunucu bildirim yardımcıları
 async function hilalPushRole(role){
-  if(!window.OneSignalDeferred) return;
-  window.OneSignalDeferred.push(async function(OS){
-    try { await OS.User.addTag("hilal_role", role); } catch(e) { console.warn("Push etiketi:",e); }
+  if(!window.OneSignalDeferred) return false;
+  return new Promise(function(resolve){
+    window.OneSignalDeferred.push(async function(OS){
+      try { await OS.User.addTag("hilal_role", role); resolve(true); }
+      catch(e) { console.warn("Push etiketi:",e); resolve(false); }
+    });
   });
 }
 function hilalPushId(){
