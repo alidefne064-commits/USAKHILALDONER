@@ -623,9 +623,25 @@ function renderAccountSheet(){
     '<div class="field"><label>Yeni adres ekle</label><textarea id="newAddress" placeholder="Mahalle, sokak, bina, daire"></textarea><button class="btnSm" data-act="addAddress">Adresi kaydet</button></div>'+
     '<div class="card"><button class="btnGhost" style="width:100%;margin:4px 0" data-act="myOrders">📦 Sipariş geçmişim ('+orders.filter(function(o){return customerProfile.phone&&o.phone===customerProfile.phone;}).length+')</button>'+
     '<button class="btnGhost" style="width:100%;margin:4px 0" data-act="myFavorites">♥ Favorilerim ('+favorites.length+')</button>'+
-    '<button class="btnGhost" style="width:100%;margin:4px 0" data-act="myNotes">🔔 Bildirimler ('+customerNotes.length+')</button></div>'+
+    '<button class="btnGhost" style="width:100%;margin:4px 0" data-act="myNotes">🔔 Bildirimler ('+customerNotes.length+')</button>'+
+    '<button class="btnGhost" style="width:100%;margin:4px 0" data-act="privacy">🔒 KVKK Aydınlatma Metni</button></div>'+
     '<p class="muted">Telefon numarası bu cihazdaki müşteri profiline kaydedilir. SMS doğrulaması bu demo sürümünde etkin değildir.</p>';
   $("#sheetFoot").innerHTML="";
+}
+function renderPrivacySheet(){
+  $("#sheetTitle").textContent="KVKK Aydınlatma Metni";
+  $("#sheetBody").innerHTML =
+    '<div style="font-size:13px;line-height:1.65;color:#3d332f">'+
+    '<p><b>Veri sorumlusu:</b> Uşak Hilal Döner<br><b>Adres:</b> Fatih Mahallesi, Uşak<br><b>Vergi numarası:</b> Belirtilmemiştir.</p>'+
+    '<h4>1. İşlenen kişisel veriler</h4><p>Sipariş ve müşteri işlemleri kapsamında ad-soyad, telefon numarası, teslimat adresi, sipariş içeriği, tutar, ödeme tercihi, sipariş notları ve sipariş durumu işlenebilir. Bildirim özelliğini kullanmanız hâlinde cihaz/bildirim aboneliği kimliği ve bildirim tercihleri gibi teknik veriler de işlenebilir.</p>'+
+    '<h4>2. İşleme amaçları</h4><p>Müşteri hesabının ve adres bilgilerinin yönetilmesi, siparişin alınması ve hazırlanması, teslimat veya gel-al sürecinin yürütülmesi, sipariş durumunun bildirilmesi, müşteri taleplerinin yanıtlanması, bilgi güvenliğinin sağlanması ve hukuki yükümlülüklerin yerine getirilmesi amaçlarıyla işlenir.</p>'+
+    '<h4>3. Hukuki sebepler</h4><p>Veriler; KVKK’nın 5. maddesinde belirtilen bir sözleşmenin kurulması veya ifasıyla doğrudan ilgili olması, veri sorumlusunun hukuki yükümlülüğünü yerine getirmesi ve şartları oluştuğunda meşru menfaat hukuki sebeplerine dayanılarak işlenebilir. Kanunen gerekli olmayan pazarlama iletileri için ayrıca, özgür iradeyle ve isteğe bağlı izin alınır.</p>'+
+    '<h4>4. Aktarım</h4><p>Siparişin yürütülmesi ve uygulamanın çalışması için gerekli olduğu ölçüde yetkili çalışanlara ve hizmet alınan barındırma, veri tabanı ve bildirim altyapısı sağlayıcılarına aktarım yapılabilir. Yurt dışına veri aktarımı söz konusuysa KVKK’nın 9. maddesindeki şartlara ve uygun güvencelere uyulması gerekir.</p>'+
+    '<h4>5. Saklama</h4><p>Kişisel veriler, ilgili amaç için gerekli süre ve mevzuatta öngörülen zamanaşımı/saklama süreleri boyunca tutulur; süre sonunda silinir, yok edilir veya anonim hâle getirilir.</p>'+
+    '<h4>6. KVKK kapsamındaki haklarınız</h4><p>KVKK’nın 11. maddesi kapsamında kişisel verilerinizin işlenip işlenmediğini öğrenme, bilgi talep etme, amacını ve amaca uygun kullanılıp kullanılmadığını öğrenme, aktarıldığı kişileri bilme, eksik veya yanlış işlenmişse düzeltilmesini isteme, şartları oluştuğunda silinmesini/yok edilmesini isteme ve kanundaki diğer haklarınızı kullanma hakkınız vardır. Başvurunuzu veri sorumlusuna Fatih Mahallesi, Uşak adresinden yazılı olarak iletebilirsiniz. İşletmenin güncel telefon/e-posta başvuru kanalı ayrıca ilan edilmelidir.</p>'+
+    '<p><b>Yayından önce tamamlanması gereken bilgiler:</b> Kullanılan barındırma, veri tabanı ve bildirim sağlayıcılarının gerçek konumları, yurt dışı aktarım mekanizması, saklama süreleri ve işletmenin başvuru iletişim kanalı doğrulanarak bu metin kesinleştirilmelidir.</p>'+
+    '<p class="muted">Metin sürümü: 20.12.2026</p></div>';
+  $("#sheetFoot").innerHTML='<button class="btnFull" data-act="privacyBack">Geri dön</button>';
 }
 function customerPhoneKey(v){return String(v||"").replace(/\D/g,"").slice(-10);}
 async function refreshCustomerOrders(showMessage){
@@ -683,6 +699,7 @@ function renderSheet(){
   else if(sheetMode==="myOrders") renderMyOrdersSheet();
   else if(sheetMode==="myFavorites") renderMyFavoritesSheet();
   else if(sheetMode==="myNotes") renderMyNotesSheet();
+  else if(sheetMode==="privacy") renderPrivacySheet();
 }
 function renderCartSheet(){
   $("#sheetTitle").textContent="Sepetim";
@@ -736,13 +753,15 @@ function renderCheckoutSheet(){
     '<div class="field"><label>Adres</label><textarea id="cAddr" placeholder="Mahalle, sokak, bina, daire">'+esc((customerProfile.addresses||[])[customerProfile.activeAddress]||"")+'</textarea></div>'+
     '<div class="field"><label>Teslimat türü</label><div class="payOpts"><button class="payOpt sel" id="deliveryHome" type="button" onclick="this.classList.add(\'sel\');document.getElementById(\'deliveryType\').value=\'Adrese teslim\';document.getElementById(\'cAddr\').disabled=false">Adrese teslim</button><button class="payOpt" id="deliveryPickup" type="button" onclick="this.classList.add(\'sel\');document.getElementById(\'deliveryHome\').classList.remove(\'sel\');document.getElementById(\'deliveryType\').value=\'Gel-al\';document.getElementById(\'cAddr\').disabled=true">Gel-al</button></div><input id="deliveryType" type="hidden" value="Adrese teslim"></div>'+
     '<div class="field"><label>Ödeme</label><div class="payOpts">'+PAYMENTS.map(function(p){ return '<button class="payOpt '+(p===payment?"sel":"")+'" data-act="pay" data-id="'+esc(p)+'">'+esc(p)+'</button>'; }).join("")+'</div></div>'+
-    '<div class="field"><label>Not (opsiyonel)</label><textarea id="cNote" placeholder="Acı olsun, soğan olmasın..."></textarea></div>';
+    '<div class="field"><label>Not (opsiyonel)</label><textarea id="cNote" placeholder="Acı olsun, soğan olmasın..."></textarea></div>'+
+    '<div class="field" style="background:#fff8f5;border:1px solid #f0d9d2;border-radius:12px;padding:12px"><label style="display:flex;gap:9px;align-items:flex-start;font-size:13px;line-height:1.45"><input id="kvkkRead" type="checkbox" style="width:18px;height:18px;flex:0 0 auto;margin-top:1px"><span><b>KVKK Aydınlatma Metni\'ni okudum ve bilgilendirildim.</b> Bu beyan açık rıza değildir.</span></label><button type="button" class="btnGhost" data-act="privacy" style="margin-top:9px">Aydınlatma metnini görüntüle</button></div>';
   $("#sheetFoot").innerHTML='<div class="tRow big" style="margin:0 0 8px;border:0;padding:0"><span>Toplam</span><span>'+money(cartTotal())+'</span></div><button class="btnFull" data-act="placeOrder">Siparişi Ver</button>';
 }
 async function placeOrder(){
   if(!isOpen()) return toast("Şu an siparişler kapalı");
   var name=$("#cName").value.trim(), phone=$("#cPhone").value.trim(), addr=$("#cAddr").value.trim(), note=$("#cNote").value.trim();
   if(name.length<2) return toast("Lütfen adını yaz");
+  if(!$("#kvkkRead") || !$("#kvkkRead").checked) return toast("Devam etmek için KVKK Aydınlatma Metni’ni okuyup bilgilendirildiğini işaretle");
   if(phone.replace(/\D/g,"").length<10) return toast("Geçerli bir telefon gir");
   var deliveryType=$("#deliveryType")?$("#deliveryType").value:"Adrese teslim";
   if(deliveryType!=="Gel-al" && addr.length<8) return toast("Lütfen adresini yaz");
@@ -753,7 +772,7 @@ async function placeOrder(){
   if(!cartCount()) return toast("Sepetin boş");
   var order={id:"HD"+Date.now().toString().slice(-6),createdAt:new Date().toISOString(),name:name,phone:phone,addr:addr,deliveryType:deliveryType,note:note,payment:payment,
     items:cartItems().map(function(i){ return {name:i.name,qty:i.qty,price:i.price}; }),
-    subtotal:cartSubtotal(),discount:couponDiscount,coupon:coupon||null,total:cartTotal(),status:"Hazırlanıyor"};
+    subtotal:cartSubtotal(),discount:couponDiscount,coupon:coupon||null,total:cartTotal(),status:"Hazırlanıyor",privacyNotice:{version:"2026-12-20",acknowledged:true,acknowledgedAt:new Date().toISOString()}};
   if(window.hilalSubmitting) return;
   window.hilalSubmitting=true;
   var submitBtn=$('#sheetFoot button[data-act="placeOrder"]');
@@ -1105,6 +1124,8 @@ function handleAct(act,el){
     case "refreshMyOrders": refreshCustomerOrders(true); break;
     case "myFavorites": openSheet("myFavorites"); break;
     case "myNotes": openSheet("myNotes"); break;
+    case "privacy": openSheet("privacy"); break;
+    case "privacyBack": openSheet("checkout"); break;
     case "saveProfile": saveCustomerProfile(); break;
     case "addAddress": addCustomerAddress(); break;
     case "deleteAddress": deleteCustomerAddress(+id); break;
