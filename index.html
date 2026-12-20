@@ -323,7 +323,7 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 /* ============ SABİTLER ============ */
 var ADMIN_PIN = load("hilal_admin_pin", null);
 var DEFAULT_LOGO = "/icon.svg";
-var APP_VERSION = "1.0.9";
+var APP_VERSION = "1.0.10";
 var DEFAULT_SETTINGS = {appName:"Uşak Hilal Döner", phone:"05050526464", instagram:"", iosUrl:"", androidUrl:"", webUrl:"", logo:null, openHour:9, closeHour:19, sundayClosed:false, orderPaused:false, deliveryText:"30–40 dk", version:"1.0.2"};
 var DEFAULT_CATS = [{id:"döner",label:"Döner"},{id:"porsiyon",label:"Porsiyon"},{id:"içecek",label:"İçecek"},{id:"tatlı",label:"Tatlı"}];
 var SEED = [
@@ -1278,8 +1278,8 @@ document.addEventListener("change",async function(e){
         var uploadedUrl=await uploadHilalImage(d,"products");
         if(!uploadedUrl) throw new Error("Sunucu fotoğraf adresi döndürmedi");
         pForm.image=uploadedUrl;
-        renderAdmin();
-        toast("Ürün fotoğrafı yüklendi. Şimdi Ürünü Kaydet'e bas.");
+        renderProductForm();
+        toast("Fotoğraf yüklendi. Ürün bilgilerini kontrol edip Kaydet’e bas.");
       }catch(err){ console.error("Ürün fotoğrafı yüklenemedi:",err); toast("YÜKLEME HATASI: "+(err.message||String(err))); }
     });
   } else if(kind==="cImage"){
