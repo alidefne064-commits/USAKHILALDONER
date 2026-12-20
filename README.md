@@ -1,27 +1,31 @@
 # Uşak Hilal Döner
 
-Mobil uyumlu online menü ve sipariş arayüzü.
+Uşak Hilal Döner için mobil uyumlu menü, müşteri siparişi ve yönetici ekranı.
 
-## Yayınlama
-Bu proje statik HTML/CSS/JavaScript uygulamasıdır. Build komutu gerekmez; Cloudflare Pages gibi statik site barındırma hizmetlerinde kök dizinden yayınlanabilir.
+## Teknik yapı
 
-## Sipariş akışı
-- Müşteri ürünleri sepete ekler ve teslimat bilgilerini doldurur.
-- Sipariş özeti, ayarlarda kayıtlı işletme WhatsApp numarasına hazırlanır.
-- Müşteri WhatsApp ekranında **Gönder** düğmesine basmadan sipariş işletmeye ulaşmış sayılmaz.
-- Sipariş bilgileri bu sürümde yalnızca müşterinin kendi tarayıcısında tutulur; WhatsApp mesajı işletmeye iletmenin yoludur.
+- Ön yüz: statik HTML/CSS/JavaScript; Render Static Site üzerinde yayınlanır.
+- Sipariş ve ortak menü kayıtları: Supabase `store_data` tablosunda tutulur.
+- Sunucu bildirimleri: Supabase Edge Function `hilal-push` üzerinden OneSignal Web Push ile gönderilir.
+- Müşteri profili ve adres defterinin bazı alanları müşterinin tarayıcısındaki `localStorage` alanında da tutulur.
+- Yönetici erişimi Supabase Auth oturumundaki `app_metadata.role=admin` değerine göre kontrol edilir.
 
-## Yönetici paneli ve veri saklama — ÖNEMLİ
-- Yönetici PIN'i ilk kullanımda belirlenir ve yalnızca o tarayıcının localStorage alanında saklanır.
-- Bu PIN gerçek sunucu kimlik doğrulaması değildir. Teknik bilgisi olan biri tarayıcıdaki kodu değiştirebilir veya yerel kayıtları okuyabilir.
-- Ürün, fiyat, kampanya, ayarlar ve sipariş kayıtları cihazlar arasında eşitlenmez.
-- Bu sürümü güvenli, çok kullanıcılı bir yönetim sistemi veya merkezi sipariş veritabanı olarak değerlendirmeyin.
-- Gerçek müşteri hesabı, güvenli yönetici girişi, tüm cihazlarda ortak sipariş listesi ve uzaktan bildirim için sunucu tarafı veritabanı ve kimlik doğrulama gerekir. Firebase kullanılmıyorsa ücretsiz katmanlı başka bir servis (ör. Supabase veya Cloudflare Workers + D1) ayrıca kurulmalıdır.
+## Kişisel veri akışı
 
-## Güvenlik
-- Bu depoda yönetici parolası/PIN'i yayımlanmaz. PIN'i README'ye veya kaynak koda yazmayın.
-- Üretim kullanımına geçmeden önce sunucu tarafı yetkilendirme ve veritabanı erişim kuralları kurulmalıdır.
-- Müşteri adresi ve telefon bilgilerini herkese açık dosyalara, GitHub'a veya ekran görüntülerine koymayın.
+Sipariş sırasında müşteri adı-soyadı, telefon numarası, teslimat adresi, sipariş kalemleri, ödeme tercihi, not ve sipariş durumu Supabase'e gönderilir. Bildirim izni açılırsa OneSignal abonelik kimliği sipariş kaydına eklenebilir. Uygulama ayrıca Render, Supabase ve OneSignal hizmetlerinden yararlanır.
 
-## İletişim
-Uygulama içindeki Ayarlar bölümünde işletme telefon/WhatsApp numarasını kontrol edip doğru numarayı kaydedin.
+Müşteri sipariş formunda KVKK Aydınlatma Metni sipariş alanlarından önce gösterilir. Aydınlatma için zorunlu bir açık rıza/onay kutusu kullanılmaz. Sipariş kaydında gösterilen metnin sürümü ve formun gösterim zamanı tutulur. Bu kayıt, müşterinin metni okuduğunu veya herhangi bir açık rıza verdiğini kanıtladığı şeklinde yorumlanmamalıdır.
+
+## Güvenlik ve yayına alma kontrolü
+
+- Tarayıcıdaki Supabase publishable/anon anahtarı gizli anahtar değildir; güvenlik, Supabase tablo RLS politikalarına ve Edge Function kontrollerine bağlıdır.
+- Supabase `store_data` tablosunun SELECT/INSERT/UPDATE/DELETE RLS politikaları ayrıca denetlenmeli; müşteri verilerinin yetkisiz kişilerce okunması engellenmelidir.
+- OneSignal REST API anahtarı ve Supabase service-role anahtarı yalnızca sunucu secrets alanında tutulmalıdır; ön yüze eklenmemelidir.
+- `hilal-push` fonksiyonunun herkese açık istekleri kötüye kullanıma ve sipariş verisi sızıntısına karşı ayrıca test edilmelidir.
+- Supabase, OneSignal ve Render alt hizmet sağlayıcılarının erişim/işleme konumları ile yurt dışı veri aktarım mekanizması işletme tarafından doğrulanmalıdır.
+- KVKK metninin kesinleştirilmesi için işletmenin yasal veri sorumlusu kimliği/unvanı, açık tebligat adresi, telefon/e-posta başvuru kanalı, gerçek saklama süreleri ve yurt dışı aktarım güvenceleri doğrulanmalıdır.
+- Bu depo içindeki kod veya aydınlatma metni tek başına hukuki uygunluk ya da ceza muafiyeti garantisi vermez.
+
+## Bildirim fonksiyonunun yayını
+
+`.github/workflows/deploy-hilal-push.yml` dosyası, `supabase/functions/hilal-push/` değişikliklerinde Supabase Edge Function dağıtımını başlatır. Ön yüzdeki değişikliklerin Render'a otomatik dağıtılması Render servisinin GitHub bağlantı ve otomatik dağıtım ayarlarına bağlıdır.
