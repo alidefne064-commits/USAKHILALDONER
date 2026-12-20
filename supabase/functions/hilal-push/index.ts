@@ -142,9 +142,9 @@ Deno.serve(async (req: Request) => {
       payload = {
         app_id: appId,
         target_channel: "push",
-        headings: { en: "New order 🔔", tr: "Yeni sipariş 🔔" },
+        headings: { en: "Yeni sipariş 🔔", tr: "Yeni sipariş 🔔" },
         contents: {
-          en: `A new order ${textValue(order.id, 100)} has arrived.`,
+          en: `${textValue(order.id, 100)} numaralı yeni sipariş geldi.`,
           tr: `${textValue(order.id, 100)} numaralı yeni sipariş geldi.`,
         },
         filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "admin" }],
@@ -166,9 +166,9 @@ Deno.serve(async (req: Request) => {
         app_id: appId,
         target_channel: "push",
         include_subscription_ids: [subscriptionId],
-        headings: { en: "Your order status has been updated", tr: "Sipariş durumunuz güncellendi" },
+        headings: { en: "Sipariş durumunuz güncellendi", tr: "Sipariş durumunuz güncellendi" },
         contents: {
-          en: `Your order ${orderId}: ${status}`,
+          en: `${orderId} numaralı siparişiniz: ${status}`,
           tr: `${orderId} numaralı siparişiniz: ${status}`,
         },
         data: { kind: "order_status", order_id: orderId, status },
