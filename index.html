@@ -201,6 +201,14 @@ footer{background:#1f1716;color:#f3e8e2;margin-top:34px;padding:26px 14px calc(2
 .banner b{display:block;font-size:13px}
 .banner small{font-size:12px;opacity:.85}
 .bnX{position:absolute;top:8px;right:10px;color:#fff;font-size:16px;opacity:.7}
+
+/* Yemeksepeti tarzı büyük ürün kartları */
+.pItem{padding:0;display:flex;flex-direction:column;align-items:stretch;gap:0;overflow:hidden;border-radius:16px;box-shadow:0 3px 12px #24120c0a}
+.pItem .pImg{width:100%;height:190px;flex:0 0 auto;border-radius:0;font-size:54px}
+.pItem .pInfo{padding:12px;min-height:126px}
+.pItem .pDesc{-webkit-line-clamp:3}
+.pItem .pRow{margin-top:8px}
+@media(min-width:620px){.pItem .pImg{height:205px}}
 </style>
 
 <!-- OneSignal Web Push -->
@@ -875,7 +883,7 @@ function renderAdmin(){
 function renderAdminOrders(){
   var today=new Date(); today.setHours(0,0,0,0);
   var t=orders.filter(function(o){ return new Date(o.createdAt)>=today; });
-  var rev=t.reduce(function(s,o){ return s+(o.status==="İptal"?0:o.total); },0);
+  var rev=t.reduce(function(s,o){ return s+(o.status==="Teslim Edildi"?Number(o.total||0):0); },0);
   var html='<div class="stats"><div class="stat"><b>'+t.length+'</b><small>Bugünkü sipariş</small></div><div class="stat"><b>'+money(rev)+'</b><small>Ciro</small></div><div class="stat"><b>'+money(t.length?rev/t.length:0)+'</b><small>Ort. sepet</small></div></div>';
   html+='<div class="tabs" style="margin-top:0">'+[["all","Tümü"]].concat(STATUSES.map(function(s){return [s,s];})).map(function(f){
     var n=f[0]==="all"?orders.length:orders.filter(function(o){return o.status===f[0];}).length;
