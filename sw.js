@@ -1,4 +1,4 @@
-const CACHE='hilal-doner-v10';
+const CACHE='hilal-doner-v11';
 const FILES=['./','./index.html','./manifest.json','./hilal-logo.jpg'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(CACHE).then(c=>c.addAll(FILES)).then(()=>self.skipWaiting()));
