@@ -142,8 +142,11 @@ Deno.serve(async (req: Request) => {
       payload = {
         app_id: appId,
         target_channel: "push",
-        headings: { tr: "Yeni sipariş 🔔" },
-        contents: { tr: `${textValue(order.id, 100)} numaralı yeni sipariş geldi.` },
+        headings: { en: "New order 🔔", tr: "Yeni sipariş 🔔" },
+        contents: {
+          en: `A new order ${textValue(order.id, 100)} has arrived.`,
+          tr: `${textValue(order.id, 100)} numaralı yeni sipariş geldi.`,
+        },
         filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "admin" }],
         data: { kind: "new_order", order_id: textValue(order.id, 100) },
       };
@@ -163,8 +166,11 @@ Deno.serve(async (req: Request) => {
         app_id: appId,
         target_channel: "push",
         include_subscription_ids: [subscriptionId],
-        headings: { tr: "Sipariş durumunuz güncellendi" },
-        contents: { tr: `${orderId} numaralı siparişiniz: ${status}` },
+        headings: { en: "Your order status has been updated", tr: "Sipariş durumunuz güncellendi" },
+        contents: {
+          en: `Your order ${orderId}: ${status}`,
+          tr: `${orderId} numaralı siparişiniz: ${status}`,
+        },
         data: { kind: "order_status", order_id: orderId, status },
       };
     } else if (kind === "admin_broadcast") {
@@ -179,8 +185,8 @@ Deno.serve(async (req: Request) => {
       payload = {
         app_id: appId,
         target_channel: "push",
-        headings: { tr: title },
-        contents: { tr: message },
+        headings: { en: title, tr: title },
+        contents: { en: message, tr: message },
         filters: [{ field: "tag", key: "hilal_role", relation: "=", value: "customer" }],
       };
     } else {
